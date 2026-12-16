@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Manage your personal book collection and track your reading progress.">
+    <title>Book Tracker</title>
+    <link rel="stylesheet" href="assets/css/output.css">
+    <script src="src/app.js" defer></script>
+  </head>
+  <body>
+    <header>
+      <nav aria-label="Main navigation">
+        <a href="./" aria-label="Book Tracker home">Book Tracker</a>
+        <button
+          id="theme-toggle"
+          type="button"
+          data-action="toggle-theme"
+          aria-pressed="false"
+          aria-label="Toggle dark mode"
+        >
+          Dark mode
+        </button>
+      </nav>
+    </header>
+
+    <main>
+      <section aria-labelledby="page-title">
+        <h1 id="page-title">Your bookshelf</h1>
+        <button id="add-book-button" type="button" data-action="add-book">
+          Add Book
+        </button>
+      </section>
+
+      <section id="reading-statistics" aria-labelledby="statistics-heading">
+        <h2 id="statistics-heading">Reading statistics</h2>
+        <dl>
+          <div>
+            <dt>Total books</dt>
+            <dd><output id="stat-total"></output></dd>
+          </div>
+          <div>
+            <dt>To Read</dt>
+            <dd><output id="stat-to-read"></output></dd>
+          </div>
+          <div>
+            <dt>Reading</dt>
+            <dd><output id="stat-reading"></output></dd>
+          </div>
+          <div>
+            <dt>Finished</dt>
+            <dd><output id="stat-finished"></output></dd>
+          </div>
+          <div>
+            <dt>Average finished-book rating</dt>
+            <dd><output id="stat-average-rating"></output></dd>
+          </div>
+        </dl>
+      </section>
+
+      <section id="bookshelf-controls" aria-label="Bookshelf controls">
+        <div>
+          <label for="book-search">Search books by title or author</label>
+          <input id="book-search" name="search" type="search">
+        </div>
+
+        <div>
+          <label for="status-filter">Filter by reading status</label>
+          <select id="status-filter" name="status">
+            <option value="all">All statuses</option>
+            <option value="to-read">To Read</option>
+            <option value="reading">Reading</option>
+            <option value="finished">Finished</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="sort-order">Sort books</label>
+          <select id="sort-order" name="sort">
+            <option value="default">Default order</option>
+            <option value="rating-desc">Highest rating first</option>
+          </select>
+        </div>
+
+        <div role="group" aria-label="Book display options">
+          <button type="button" data-view="grid" aria-pressed="true">
+            Grid view
+          </button>
+          <button type="button" data-view="list" aria-pressed="false">
+            List view
+          </button>
+        </div>
+
+        <button id="clear-filters" type="button" data-action="clear-filters">
+          Clear search and filters
+        </button>
+      </section>
+
+      <section aria-labelledby="bookshelf-heading">
+        <h2 id="bookshelf-heading">Bookshelf</h2>
+
+        <p id="loading-state" role="status">Loading your bookshelf...</p>
+        <p id="api-error-state" role="alert" hidden>
+          Your bookshelf could not be loaded. Please try again.
+        </p>
+        <p id="empty-state" hidden>
+          Your bookshelf is empty. Add a book to get started.
+        </p>
+        <p id="no-matches-state" hidden>
+          No books match your search or filters. Try changing them or clear them.
+        </p>
+
+        <div id="bookshelf" aria-label="Books" aria-live="polite" aria-busy="true"></div>
+      </section>
+    </main>
+
+    <dialog id="book-dialog" aria-labelledby="book-dialog-title" aria-describedby="book-dialog-description">
+      <form id="book-form">
+        <h2 id="book-dialog-title">Add a book</h2>
+        <p id="book-dialog-description">Enter the book details below.</p>
+
+        <div>
+          <label for="book-title">Title (required)</label>
+          <input id="book-title" name="title" type="text" autocomplete="off" required>
+        </div>
+
+        <div>
+          <label for="book-author">Author (required)</label>
+          <input id="book-author" name="author" type="text" autocomplete="off" required>
+        </div>
+
+        <div>
+          <label for="book-status">Reading status</label>
+          <select id="book-status" name="status" required>
+            <option value="to-read">To Read</option>
+            <option value="reading">Reading</option>
+            <option value="finished">Finished</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="book-rating">Rating (1 to 5)</label>
+          <select id="book-rating" name="rating" required>
+            <option value="">Choose a rating</option>
+            <option value="1">1</option>
+            <option value="2">2</option>
+            <option value="3">3</option>
+            <option value="4">4</option>
+            <option value="5">5</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="book-description">Description (optional)</label>
+          <textarea id="book-description" name="description" rows="4"></textarea>
+        </div>
+
+        <div>
+          <label for="book-publication-year">Publication year (optional)</label>
+          <input id="book-publication-year" name="publicationYear" type="number" step="1">
+        </div>
+
+        <div>
+          <label for="book-progress">Reading progress (0 to 100%)</label>
+          <input id="book-progress" name="progress" type="number" min="0" max="100" step="1" aria-describedby="progress-help">
+          <p id="progress-help">Progress is editable for books with Reading status. To Read books start at 0%, and Finished books are set to 100%.</p>
+        </div>
+
+        <div>
+          <button type="submit" data-action="save-book">Save Book</button>
+          <button type="submit" formmethod="dialog" formnovalidate data-action="cancel-book-dialog">Cancel</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="delete-dialog" aria-labelledby="delete-dialog-title" aria-describedby="delete-dialog-description">
+      <form method="dialog">
+        <h2 id="delete-dialog-title">Delete book?</h2>
+        <p id="delete-dialog-description">Are you sure you want to delete this book? This action cannot be undone.</p>
+        <button type="button" data-action="confirm-delete">Confirm Delete</button>
+        <button type="submit" data-action="cancel-delete">Cancel</button>
+      </form>
+    </dialog>
+
+    <div id="toast-region" role="status" aria-live="polite" aria-atomic="true"></div>
+  </body>
+</html>
