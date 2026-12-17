@@ -1,1 +1,12 @@
 @import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --color-ivory: #F5E8DF;
+  --color-peach: #F8DCC7;
+  --color-dusty-pink: #EBCBD0;
+  --color-lavender: #D9CBEA;
+  --color-navy: #30345F;
+  --color-muted-purple: #77718B;
+}

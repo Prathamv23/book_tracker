@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Manage your personal book collection and track your reading progress.">
+    <title>Book Tracker</title>
+    <link rel="stylesheet" href="assets/css/output.css">
+    <script src="src/app.js" defer></script>
+  </head>
+  <body class="min-h-screen bg-ivory font-sans text-navy antialiased transition-colors dark:bg-navy dark:text-ivory">
+    <header class="border-b border-dusty-pink/70 bg-white/80 backdrop-blur dark:border-muted-purple/50 dark:bg-navy/90">
+      <nav class="mx-auto flex w-full max-w-6xl items-center justify-between px-4 py-3 sm:px-6 lg:px-8" aria-label="Main navigation">
+        <a class="text-xl font-semibold tracking-tight text-navy dark:text-ivory" href="./" aria-label="Book Tracker home">Book Tracker</a>
+        <button
+          id="theme-toggle"
+          type="button"
+          data-action="toggle-theme"
+          aria-pressed="false"
+          aria-label="Toggle dark mode"
+          class="rounded-full border border-lavender bg-white px-4 py-2 text-sm font-medium text-navy transition hover:bg-lavender/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-muted-purple dark:border-muted-purple dark:bg-muted-purple/30 dark:text-ivory dark:hover:bg-muted-purple/50"
+        >
+          Dark mode
+        </button>
+      </nav>
+    </header>
+
+    <main class="mx-auto flex w-full max-w-6xl flex-col gap-8 px-4 py-8 sm:px-6 sm:py-10 lg:gap-10 lg:px-8 lg:py-12">
+      <section class="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between" aria-labelledby="page-title">
+        <div>
+          <p class="mb-2 text-sm font-medium uppercase tracking-[0.18em] text-muted-purple dark:text-lavender">A little space for your next chapter</p>
+          <h1 id="page-title" class="text-3xl font-semibold tracking-tight text-navy sm:text-4xl lg:text-5xl dark:text-ivory">Your bookshelf</h1>
+        </div>
+        <button id="add-book-button" type="button" data-action="add-book" class="inline-flex min-h-12 items-center justify-center rounded-full bg-gradient-to-r from-peach via-dusty-pink to-lavender px-6 py-3 font-semibold text-navy shadow-sm transition hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-muted-purple">
+          Add Book
+        </button>
+      </section>
+
+      <section id="reading-statistics" class="rounded-3xl border border-white/80 bg-gradient-to-br from-white via-ivory to-peach p-5 shadow-sm sm:p-7 lg:p-8 dark:border-muted-purple/40 dark:from-muted-purple/30 dark:via-navy dark:to-muted-purple/40" aria-labelledby="statistics-heading">
+        <h2 id="statistics-heading" class="mb-5 text-lg font-semibold text-navy sm:text-xl dark:text-ivory">Reading statistics</h2>
+        <dl class="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-5">
+          <div class="rounded-2xl border border-dusty-pink/60 bg-white/75 p-4 dark:border-muted-purple/50 dark:bg-navy/60">
+            <dt class="text-sm text-muted-purple dark:text-lavender">Total books</dt>
+            <dd class="mt-2 text-2xl font-semibold tabular-nums text-navy dark:text-ivory"><output id="stat-total"></output></dd>
+          </div>
+          <div class="rounded-2xl border border-dusty-pink/60 bg-white/75 p-4 dark:border-muted-purple/50 dark:bg-navy/60">
+            <dt class="text-sm text-muted-purple dark:text-lavender">To Read</dt>
+            <dd class="mt-2 text-2xl font-semibold tabular-nums text-navy dark:text-ivory"><output id="stat-to-read"></output></dd>
+          </div>
+          <div class="rounded-2xl border border-dusty-pink/60 bg-white/75 p-4 dark:border-muted-purple/50 dark:bg-navy/60">
+            <dt class="text-sm text-muted-purple dark:text-lavender">Reading</dt>
+            <dd class="mt-2 text-2xl font-semibold tabular-nums text-navy dark:text-ivory"><output id="stat-reading"></output></dd>
+          </div>
+          <div class="rounded-2xl border border-dusty-pink/60 bg-white/75 p-4 dark:border-muted-purple/50 dark:bg-navy/60">
+            <dt class="text-sm text-muted-purple dark:text-lavender">Finished</dt>
+            <dd class="mt-2 text-2xl font-semibold tabular-nums text-navy dark:text-ivory"><output id="stat-finished"></output></dd>
+          </div>
+          <div class="col-span-2 rounded-2xl border border-dusty-pink/60 bg-white/75 p-4 dark:border-muted-purple/50 dark:bg-navy/60 sm:col-span-1">
+            <dt class="text-sm text-muted-purple dark:text-lavender">Average finished-book rating</dt>
+            <dd class="mt-2 text-2xl font-semibold tabular-nums text-navy dark:text-ivory"><output id="stat-average-rating"></output></dd>
+          </div>
+        </dl>
+      </section>
+
+      <section id="bookshelf-controls" aria-label="Bookshelf controls">
+        <div>
+          <label for="book-search">Search books by title or author</label>
+          <input id="book-search" name="search" type="search">
+        </div>
+
+        <div>
+          <label for="status-filter">Filter by reading status</label>
+          <select id="status-filter" name="status">
+            <option value="all">All statuses</option>
+            <option value="to-read">To Read</option>
+            <option value="reading">Reading</option>
+            <option value="finished">Finished</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="sort-order">Sort books</label>
+          <select id="sort-order" name="sort">
+            <option value="default">Default order</option>
+            <option value="rating-desc">Highest rating first</option>
+          </select>
+        </div>
+
+        <div role="group" aria-label="Book display options">
+          <button type="button" data-view="grid" aria-pressed="true">
+            Grid view
+          </button>
+          <button type="button" data-view="list" aria-pressed="false">
+            List view
+          </button>
+        </div>
+
+        <button id="clear-filters" type="button" data-action="clear-filters">
+          Clear search and filters
+        </button>
+      </section>
+
+      <section class="space-y-5" aria-labelledby="bookshelf-heading">
+        <h2 id="bookshelf-heading" class="text-2xl font-semibold tracking-tight text-navy sm:text-3xl dark:text-ivory">Your bookshelf</h2>
+
+        <p id="loading-state" class="animate-pulse rounded-2xl border border-lavender bg-white/70 px-5 py-4 text-muted-purple dark:border-muted-purple/50 dark:bg-muted-purple/20 dark:text-lavender" role="status">Loading your bookshelf...</p>
+        <p id="api-error-state" class="rounded-2xl border border-dusty-pink bg-dusty-pink/40 px-5 py-4 font-medium text-navy dark:border-dusty-pink/40 dark:bg-muted-purple/30 dark:text-ivory" role="alert" hidden>
+          Your bookshelf could not be loaded. Please try again.
+        </p>
+        <p id="empty-state" class="rounded-3xl border border-dashed border-peach bg-gradient-to-br from-white via-ivory to-lavender/50 px-6 py-10 text-center text-muted-purple dark:border-muted-purple/60 dark:from-navy dark:via-muted-purple/20 dark:to-muted-purple/40 dark:text-lavender" hidden>
+          Your bookshelf is waiting for its first story. Use the Add Book button above to get started.
+        </p>
+        <p id="no-matches-state" class="rounded-2xl border border-lavender bg-lavender/30 px-5 py-4 text-muted-purple dark:border-muted-purple/50 dark:bg-muted-purple/20 dark:text-lavender" hidden>
+          No books match your current search or filters. Use the Clear search and filters control above to reset them.
+        </p>
+
+        <div id="bookshelf" class="group grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3 data-[layout=list]:flex data-[layout=list]:flex-col data-[layout=list]:gap-4" data-layout="grid" aria-label="Books" aria-live="polite" aria-busy="true"></div>
+
+        <!-- This inert template is a card design preview; JavaScript will replace these placeholders with API book data. -->
+        <template id="book-card-template">
+          <article class="flex min-w-0 flex-col gap-4 rounded-3xl border border-dusty-pink/70 bg-white/80 p-4 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md sm:p-5 sm:group-data-[layout=list]:flex-row sm:group-data-[layout=list]:items-start dark:border-muted-purple/50 dark:bg-muted-purple/20">
+            <div class="mx-auto flex aspect-[2/3] w-32 shrink-0 flex-col items-center justify-center overflow-hidden rounded-2xl bg-gradient-to-br from-peach via-dusty-pink to-lavender p-3 text-center text-sm font-medium text-navy shadow-inner group-data-[layout=list]:mx-0 group-data-[layout=list]:w-20 sm:group-data-[layout=list]:w-24" role="img" aria-label="Book cover placeholder">
+              <span class="mb-3 h-1 w-10 rounded-full bg-white/80" aria-hidden="true"></span>
+              <span>Cover placeholder</span>
+            </div>
+
+            <div class="flex min-w-0 flex-1 flex-col gap-3">
+              <div class="flex flex-wrap items-start justify-between gap-2">
+                <div class="min-w-0">
+                  <h3 class="break-words text-lg font-semibold text-navy dark:text-ivory" data-book-title>Book title</h3>
+                  <p class="mt-1 text-sm text-muted-purple dark:text-lavender" data-book-author>Author name</p>
+                </div>
+                <span class="shrink-0 rounded-full bg-lavender/70 px-3 py-1 text-xs font-semibold text-navy dark:bg-muted-purple/50 dark:text-ivory" data-book-status>Reading status</span>
+              </div>
+
+              <div class="flex flex-wrap items-center justify-between gap-2 text-sm">
+                <p class="font-medium text-navy dark:text-ivory">
+                  <span class="sr-only">Rating:</span>
+                  <output data-book-rating aria-label="Rating out of 5"></output>
+                  <span aria-hidden="true">/ 5</span>
+                </p>
+                <p class="text-muted-purple dark:text-lavender">Published <time data-book-year></time></p>
+              </div>
+
+              <p class="line-clamp-3 text-sm leading-6 text-muted-purple dark:text-lavender" data-book-description>Book description will appear here.</p>
+
+              <div class="space-y-1">
+                <div class="flex items-center justify-between gap-3 text-xs font-medium text-muted-purple dark:text-lavender">
+                  <span>Reading progress</span>
+                  <span><output data-book-progress-value></output>%</span>
+                </div>
+                <progress class="h-2 w-full overflow-hidden rounded-full accent-muted-purple" max="100" aria-label="Reading progress" data-book-progress></progress>
+              </div>
+
+            </div>
+
+            <div class="mt-auto flex flex-wrap gap-2 border-t border-dusty-pink/60 pt-3 sm:group-data-[layout=list]:mt-0 sm:group-data-[layout=list]:flex-col sm:group-data-[layout=list]:border-l sm:group-data-[layout=list]:border-t-0 sm:group-data-[layout=list]:pl-4 sm:group-data-[layout=list]:pt-0 dark:border-muted-purple/50">
+              <button class="rounded-full border border-lavender px-4 py-2 text-sm font-medium text-navy transition hover:bg-lavender/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-muted-purple dark:border-muted-purple dark:text-ivory dark:hover:bg-muted-purple/40" type="button" data-action="edit-book" aria-label="Edit book">Edit</button>
+              <button class="rounded-full border border-dusty-pink px-4 py-2 text-sm font-medium text-navy transition hover:bg-dusty-pink/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-muted-purple dark:border-dusty-pink/60 dark:text-ivory dark:hover:bg-muted-purple/40" type="button" data-action="delete-book" aria-label="Delete book">Delete</button>
+            </div>
+          </article>
+        </template>
+      </section>
+    </main>
+
+    <dialog id="book-dialog" aria-labelledby="book-dialog-title" aria-describedby="book-dialog-description">
+      <form id="book-form">
+        <h2 id="book-dialog-title">Add a book</h2>
+        <p id="book-dialog-description">Enter the book details below.</p>
+
+        <div>
+          <label for="book-title">Title (required)</label>
+          <input id="book-title" name="title" type="text" autocomplete="off" required>
+        </div>
+
+        <div>
+          <label for="book-author">Author (required)</label>
+          <input id="book-author" name="author" type="text" autocomplete="off" required>
+        </div>
+
+        <div>
+          <label for="book-status">Reading status</label>
+          <select id="book-status" name="status" required>
+            <option value="to-read">To Read</option>
+            <option value="reading">Reading</option>
+            <option value="finished">Finished</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="book-rating">Rating (1 to 5)</label>
+          <select id="book-rating" name="rating" required>
+            <option value="">Choose a rating</option>
+            <option value="1">1</option>
+            <option value="2">2</option>
+            <option value="3">3</option>
+            <option value="4">4</option>
+            <option value="5">5</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="book-description">Description (optional)</label>
+          <textarea id="book-description" name="description" rows="4"></textarea>
+        </div>
+
+        <div>
+          <label for="book-publication-year">Publication year (optional)</label>
+          <input id="book-publication-year" name="publicationYear" type="number" step="1">
+        </div>
+
+        <div>
+          <label for="book-progress">Reading progress (0 to 100%)</label>
+          <input id="book-progress" name="progress" type="number" min="0" max="100" step="1" aria-describedby="progress-help">
+          <p id="progress-help">Progress is editable for books with Reading status. To Read books start at 0%, and Finished books are set to 100%.</p>
+        </div>
+
+        <div>
+          <button type="submit" data-action="save-book">Save Book</button>
+          <button type="submit" formmethod="dialog" formnovalidate data-action="cancel-book-dialog">Cancel</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="delete-dialog" aria-labelledby="delete-dialog-title" aria-describedby="delete-dialog-description">
+      <form method="dialog">
+        <h2 id="delete-dialog-title">Delete book?</h2>
+        <p id="delete-dialog-description">Are you sure you want to delete this book? This action cannot be undone.</p>
+        <button type="button" data-action="confirm-delete">Confirm Delete</button>
+        <button type="submit" data-action="cancel-delete">Cancel</button>
+      </form>
+    </dialog>
+
+    <div id="toast-region" role="status" aria-live="polite" aria-atomic="true"></div>
+  </body>
+</html>
