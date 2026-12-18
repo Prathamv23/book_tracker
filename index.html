@@ -121,9 +121,12 @@
         <!-- This inert template is a card design preview; JavaScript will replace these placeholders with API book data. -->
         <template id="book-card-template">
           <article class="flex min-w-0 flex-col gap-4 rounded-3xl border border-dusty-pink/70 bg-white/80 p-4 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md sm:p-5 sm:group-data-[layout=list]:flex-row sm:group-data-[layout=list]:items-start dark:border-border dark:bg-charcoal dark:hover:border-accent-lavender/60">
-            <div class="mx-auto flex aspect-[2/3] w-32 shrink-0 flex-col items-center justify-center overflow-hidden rounded-2xl bg-gradient-to-br from-peach via-dusty-pink to-lavender p-3 text-center text-sm font-medium text-navy shadow-inner group-data-[layout=list]:mx-0 group-data-[layout=list]:w-20 sm:group-data-[layout=list]:w-24 dark:bg-secondary-surface dark:bg-none dark:text-accent-lavender" role="img" aria-label="Book cover placeholder">
-              <span class="mb-3 h-1 w-10 rounded-full bg-white/80" aria-hidden="true"></span>
-              <span>Cover placeholder</span>
+            <div class="relative mx-auto flex aspect-[2/3] w-32 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-gradient-to-br from-peach via-dusty-pink to-lavender text-center text-sm font-medium text-navy shadow-inner group-data-[layout=list]:mx-0 group-data-[layout=list]:w-20 sm:group-data-[layout=list]:w-24 dark:bg-secondary-surface dark:bg-none dark:text-accent-lavender" data-book-cover>
+              <img class="h-full w-full object-cover" alt="" loading="lazy" data-book-cover-image hidden>
+              <span class="flex h-full w-full flex-col items-center justify-center p-3" role="img" aria-label="Book cover unavailable" data-book-cover-placeholder>
+                <span class="mb-3 h-1 w-10 rounded-full bg-white/80" aria-hidden="true"></span>
+                <span>Cover placeholder</span>
+              </span>
             </div>
 
             <div class="flex min-w-0 flex-1 flex-col gap-3">

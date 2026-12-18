@@ -225,6 +225,9 @@
   .fixed {
     position: fixed;
   }
+  .relative {
+    position: relative;
+  }
   .right-4 {
     right: calc(var(--spacing) * 4);
   }
@@ -290,6 +293,9 @@
   }
   .h-2 {
     height: calc(var(--spacing) * 2);
+  }
+  .h-full {
+    height: 100%;
   }
   .max-h-\[90vh\] {
     max-height: 90vh;
@@ -570,6 +576,9 @@
   .to-peach {
     --tw-gradient-to: var(--color-peach);
     --tw-gradient-stops: var(--tw-gradient-via-stops, var(--tw-gradient-position), var(--tw-gradient-from) var(--tw-gradient-from-position), var(--tw-gradient-to) var(--tw-gradient-to-position));
+  }
+  .object-cover {
+    object-fit: cover;
   }
   .p-0 {
     padding: 0px;
