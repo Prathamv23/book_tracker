@@ -19,6 +19,10 @@ const bookDescriptionInput = document.querySelector("#book-description");
 const publicationYearInput = document.querySelector("#book-publication-year");
 const progressInput = document.querySelector("#book-progress");
 const progressHelp = document.querySelector("#progress-help");
+const bookSearchInput = document.querySelector("#book-search");
+const statusFilterSelect = document.querySelector("#status-filter");
+const sortOrderSelect = document.querySelector("#sort-order");
+const clearFiltersButton = document.querySelector("#clear-filters");
 
 const bookshelf = document.querySelector("#bookshelf");
 const bookCardTemplate = document.querySelector("#book-card-template");
@@ -39,10 +43,14 @@ const finishedOutput = document.querySelector("#stat-finished");
 const averageRatingOutput = document.querySelector("#stat-average-rating");
 
 const allowedStatuses = ["to-read", "reading", "finished"];
+const allowedSortOrders = ["default", "rating-desc", "rating-asc", "title-asc", "title-desc"];
+const sortPreferenceKey = "book-tracker-sort-order";
 
 let bookList = [];
 let editingBookId = null;
 let bookPendingDeletion = null;
+let isLoadingBooks = false;
+let hasBooksLoadError = false;
 
 function showToast(message) {
   toastRegion.textContent = message;
@@ -227,31 +235,138 @@ function updateStatistics() {
   }
 }
 
+function getSavedSortOrder() {
+  try {
+    const savedSortOrder = localStorage.getItem(sortPreferenceKey);
+
+    if (allowedSortOrders.includes(savedSortOrder)) {
+      return savedSortOrder;
+    }
+  } catch (error) {
+    // If browser storage is unavailable, use the default order.
+  }
+
+  return "default";
+}
+
+function saveSortOrder(sortOrder) {
+  if (!allowedSortOrders.includes(sortOrder)) {
+    return;
+  }
+
+  try {
+    localStorage.setItem(sortPreferenceKey, sortOrder);
+  } catch (error) {
+    // Sorting still works for this page even when browser storage is unavailable.
+  }
+}
+
+function shouldComeBefore(firstBook, secondBook, sortOrder) {
+  if (sortOrder === "rating-desc") {
+    return firstBook.rating > secondBook.rating;
+  }
+
+  if (sortOrder === "rating-asc") {
+    return firstBook.rating < secondBook.rating;
+  }
+
+  const firstTitle = firstBook.title.toLowerCase();
+  const secondTitle = secondBook.title.toLowerCase();
+
+  if (sortOrder === "title-asc") {
+    return firstTitle < secondTitle;
+  }
+
+  if (sortOrder === "title-desc") {
+    return firstTitle > secondTitle;
+  }
+
+  return false;
+}
+
+function getVisibleBooks() {
+  const visibleBooks = [];
+  const searchText = bookSearchInput.value.trim().toLowerCase();
+  const selectedStatus = statusFilterSelect.value;
+
+  for (let index = 0; index < bookList.length; index += 1) {
+    const book = bookList[index];
+    const titleMatches = book.title.toLowerCase().includes(searchText);
+    const authorMatches = book.author.toLowerCase().includes(searchText);
+    const searchMatches = searchText === "" || titleMatches || authorMatches;
+    const statusMatches = selectedStatus === "all" || book.status === selectedStatus;
+
+    if (searchMatches && statusMatches) {
+      visibleBooks.push(book);
+    }
+  }
+
+  const sortOrder = sortOrderSelect.value;
+
+  // Insertion sort keeps books with equal values in their original order.
+  for (let index = 1; index < visibleBooks.length; index += 1) {
+    const currentBook = visibleBooks[index];
+    let previousIndex = index - 1;
+
+    while (
+      previousIndex >= 0 &&
+      shouldComeBefore(currentBook, visibleBooks[previousIndex], sortOrder)
+    ) {
+      visibleBooks[previousIndex + 1] = visibleBooks[previousIndex];
+      previousIndex -= 1;
+    }
+
+    visibleBooks[previousIndex + 1] = currentBook;
+  }
+
+  return visibleBooks;
+}
+
 function renderBooks() {
+  if (isLoadingBooks || hasBooksLoadError) {
+    return;
+  }
+
+  noMatchesState.hidden = true;
   bookshelf.replaceChildren();
   bookshelf.setAttribute("aria-busy", "false");
 
   loadingState.hidden = true;
   apiErrorState.hidden = true;
-  noMatchesState.hidden = true;
 
   if (bookList.length === 0) {
     emptyState.hidden = false;
     bookshelf.hidden = true;
   } else {
     emptyState.hidden = true;
-    bookshelf.hidden = false;
+    const visibleBooks = getVisibleBooks();
 
-    for (let index = 0; index < bookList.length; index += 1) {
-      const card = createBookCard(bookList[index]);
-      bookshelf.append(card);
+    if (visibleBooks.length === 0) {
+      noMatchesState.hidden = false;
+      bookshelf.hidden = true;
+    } else {
+      bookshelf.hidden = false;
+
+      for (let index = 0; index < visibleBooks.length; index += 1) {
+        const card = createBookCard(visibleBooks[index]);
+        bookshelf.append(card);
+      }
     }
   }
 
   updateStatistics();
 }
 
+function clearSearchAndStatusFilters() {
+  bookSearchInput.value = "";
+  statusFilterSelect.value = "all";
+  renderBooks();
+}
+
 function showApiError(message) {
+  isLoadingBooks = false;
+  hasBooksLoadError = true;
+
   loadingState.hidden = true;
   emptyState.hidden = true;
   noMatchesState.hidden = true;
@@ -263,6 +378,9 @@ function showApiError(message) {
 }
 
 async function loadBooks() {
+  isLoadingBooks = true;
+  hasBooksLoadError = false;
+
   loadingState.hidden = false;
   apiErrorState.hidden = true;
   emptyState.hidden = true;
@@ -315,6 +433,8 @@ async function loadBooks() {
     }
 
     bookList = responseBooks;
+    isLoadingBooks = false;
+    hasBooksLoadError = false;
     renderBooks();
     return true;
   } catch (error) {
@@ -676,6 +796,16 @@ async function confirmDeleteBook() {
     showToast(error.message);
   }
 }
+
+sortOrderSelect.value = getSavedSortOrder();
+
+bookSearchInput.addEventListener("input", renderBooks);
+statusFilterSelect.addEventListener("change", renderBooks);
+sortOrderSelect.addEventListener("change", function () {
+  saveSortOrder(sortOrderSelect.value);
+  renderBooks();
+});
+clearFiltersButton.addEventListener("click", clearSearchAndStatusFilters);
 
 addBookButton.addEventListener("click", openAddDialog);
 themeToggleButton.addEventListener("click", toggleTheme);
