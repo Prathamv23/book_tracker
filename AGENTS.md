@@ -41,8 +41,8 @@ Do not change the folder structure without approval.
 - Sort by highest rating first and save sorting preference.
 - Loading and API error states.
 - Delete confirmation dialog.
-- Dark mode with saved preference.
-- Grid/list view with saved preference.
+- Dark mode toggle; theme persistence is not implemented.
+- Grid/list view controls are not part of the current interface; do not reintroduce them without approval.
 - Toast notifications.
 - Helpful empty states.
 - Clear search and filters.
@@ -152,3 +152,17 @@ Do not skip steps or assume approval.
 ## Final Rule
 
 When instructions are unclear, stop and ask one question rather than making major assumptions.
+
+## PROJECT DOCUMENTATION RULE — PROJECT-SUMMARY.md
+
+Before starting a new feature or modifying existing functionality, read the root `PROJECT-SUMMARY.md` and use it to understand what has already been implemented.
+
+After successfully implementing and testing functionality, update `PROJECT-SUMMARY.md` automatically. Do not ask whether the summary should be updated. Do not wait for the developer to repeat this instruction.
+
+For each functionality, document its name, purpose, what users can do, how it works in simple English, important files and JavaScript functions, relevant API endpoints and data changes, validation and error handling, and the tests actually performed with their results.
+
+Maintain the project overview and technology stack, implemented and pending functionality, current capabilities, known issues, important technical decisions, and feature implementation history. Update existing sections instead of creating duplicate summaries, and preserve earlier feature history.
+
+Use simple English suitable for a beginner explaining the project. Do not copy source files into the summary, include secrets or `.env` contents, or describe functionality as verified unless relevant tests actually passed. Clearly label functionality that is implemented but only partially tested or still pending verification.
+
+If implementation or testing is incomplete, record its actual status when useful and do not mark it complete. Documentation updates do not require separate approval when they are part of an authorized implementation task.

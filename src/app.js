@@ -51,6 +51,7 @@ let editingBookId = null;
 let bookPendingDeletion = null;
 let isLoadingBooks = false;
 let hasBooksLoadError = false;
+let isBackfillingCovers = false;
 
 function showToast(message) {
   toastRegion.textContent = message;
@@ -436,6 +437,7 @@ async function loadBooks() {
     isLoadingBooks = false;
     hasBooksLoadError = false;
     renderBooks();
+    backfillMissingCovers();
     return true;
   } catch (error) {
     let message = "Could not load your books. Make sure json-server is running.";
@@ -528,12 +530,73 @@ async function createBook(bookData) {
   }
 }
 
+function normalizeBookMatchText(value) {
+  return value
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .trim()
+    .replace(/\s+/g, " ");
+}
+
+function authorsMatch(requestedAuthor, resultAuthor) {
+  const requestedName = normalizeBookMatchText(requestedAuthor);
+  const resultName = normalizeBookMatchText(resultAuthor);
+
+  if (requestedName === "" || resultName === "") {
+    return false;
+  }
+
+  if (requestedName === resultName) {
+    return true;
+  }
+
+  const requestedParts = requestedName.split(" ");
+  const resultParts = resultName.split(" ");
+
+  if (requestedParts.length < 2 || resultParts.length < 2) {
+    return false;
+  }
+
+  const requestedFirstName = requestedParts[0];
+  const requestedLastName = requestedParts[requestedParts.length - 1];
+  const resultFirstName = resultParts[0];
+  const resultLastName = resultParts[resultParts.length - 1];
+  const firstNamesMatch =
+    requestedFirstName === resultFirstName ||
+    (requestedFirstName.length === 1 && resultFirstName.startsWith(requestedFirstName)) ||
+    (resultFirstName.length === 1 && requestedFirstName.startsWith(resultFirstName));
+
+  return firstNamesMatch && requestedLastName === resultLastName;
+}
+
+function titlesMatch(requestedTitle, resultTitle) {
+  if (requestedTitle === resultTitle) {
+    return true;
+  }
+
+  const requestedParts = requestedTitle.split(" ");
+  const resultParts = resultTitle.split(" ");
+
+  if (requestedParts.length === 1 && requestedParts[0].length >= 5) {
+    return resultParts.includes(requestedParts[0]);
+  }
+
+  return false;
+}
+
 async function findBookCover(title, author) {
   let timeoutId = null;
-  const requestedTitle = title.trim().toLowerCase();
-  const requestedAuthor = author.trim().toLowerCase();
 
   try {
+    if (typeof title !== "string" || typeof author !== "string") {
+      console.warn("Open Library cover lookup needs a title and author.");
+      return null;
+    }
+
+    const requestedTitle = normalizeBookMatchText(title);
+
     const searchUrl = new URL("https://openlibrary.org/search.json");
     searchUrl.searchParams.set("title", title);
     searchUrl.searchParams.set("author", author);
@@ -550,14 +613,18 @@ async function findBookCover(title, author) {
     });
 
     if (!response.ok) {
+      console.warn("Open Library cover lookup returned HTTP status " + response.status + ".");
       return null;
     }
 
     const searchResults = await response.json();
 
     if (!searchResults || !Array.isArray(searchResults.docs)) {
+      console.warn("Open Library returned an invalid cover search response.");
       return null;
     }
+
+    let matchingBookHadInvalidCoverId = false;
 
     for (let index = 0; index < searchResults.docs.length; index += 1) {
       const result = searchResults.docs[index];
@@ -566,30 +633,47 @@ async function findBookCover(title, author) {
         continue;
       }
 
-      const resultTitle = result.title.trim().toLowerCase();
+      const resultTitle = normalizeBookMatchText(result.title);
       let resultAuthorMatches = false;
 
       if (Array.isArray(result.author_name)) {
         for (let authorIndex = 0; authorIndex < result.author_name.length; authorIndex += 1) {
           const resultAuthor = result.author_name[authorIndex];
 
-          if (typeof resultAuthor === "string" && resultAuthor.trim().toLowerCase() === requestedAuthor) {
+          if (typeof resultAuthor === "string" && authorsMatch(author, resultAuthor)) {
             resultAuthorMatches = true;
             break;
           }
         }
       }
 
-      const resultTitleMatches = resultTitle === requestedTitle;
+      const resultTitleMatches = resultTitle !== "" && titlesMatch(requestedTitle, resultTitle);
       const resultHasValidCoverId = Number.isInteger(result.cover_i) && result.cover_i > 0;
 
-      if (resultTitleMatches && resultAuthorMatches && resultHasValidCoverId) {
-        return `https://covers.openlibrary.org/b/id/${result.cover_i}-M.jpg?default=false`;
+      if (resultTitleMatches && resultAuthorMatches) {
+        if (!resultHasValidCoverId) {
+          matchingBookHadInvalidCoverId = true;
+          continue;
+        }
+
+        const coverUrl = `https://covers.openlibrary.org/b/id/${result.cover_i}-M.jpg?default=false`;
+        const safeCoverUrl = getSafeCoverUrl(coverUrl);
+
+        if (safeCoverUrl !== "") {
+          return safeCoverUrl;
+        }
       }
+    }
+
+    if (matchingBookHadInvalidCoverId) {
+      console.warn("Open Library matched the book but did not provide a valid cover ID.");
+    } else {
+      console.warn("Open Library did not return a reliable cover match.");
     }
 
     return null;
   } catch (error) {
+    console.warn("Open Library cover lookup failed:", error.message);
     return null;
   } finally {
     if (timeoutId !== null) {
@@ -609,6 +693,85 @@ async function updateBook(bookId, bookData) {
 
   if (!response.ok) {
     throw new Error("Could not update the book. Please try again.");
+  }
+}
+
+async function backfillMissingCovers() {
+  if (isBackfillingCovers) {
+    return;
+  }
+
+  isBackfillingCovers = true;
+  let coversWereSaved = false;
+
+  try {
+    for (let index = 0; index < bookList.length; index += 1) {
+      const book = bookList[index];
+      const bookHasCover = getSafeCoverUrl(book.coverUrl) !== "";
+
+      if (bookHasCover) {
+        continue;
+      }
+
+      const bookId = book.id;
+      const bookTitle = book.title;
+      const bookAuthor = book.author;
+
+      try {
+        const coverUrl = await findBookCover(bookTitle, bookAuthor);
+
+        const safeCoverUrl = getSafeCoverUrl(coverUrl);
+
+        if (safeCoverUrl === "") {
+          continue;
+        }
+
+        let currentBook = null;
+
+        for (let currentIndex = 0; currentIndex < bookList.length; currentIndex += 1) {
+          if (String(bookList[currentIndex].id) === String(bookId)) {
+            currentBook = bookList[currentIndex];
+            break;
+          }
+        }
+
+        if (!currentBook) {
+          continue;
+        }
+
+        const currentBookHasCover = getSafeCoverUrl(currentBook.coverUrl) !== "";
+        const bookDetailsAreUnchanged =
+          currentBook.title === bookTitle && currentBook.author === bookAuthor;
+
+        if (currentBookHasCover || !bookDetailsAreUnchanged) {
+          continue;
+        }
+
+        await updateBook(bookId, { coverUrl: safeCoverUrl });
+
+        for (let currentIndex = 0; currentIndex < bookList.length; currentIndex += 1) {
+          const updatedBook = bookList[currentIndex];
+          const isSameBook = String(updatedBook.id) === String(bookId);
+          const updatedBookHasCover = getSafeCoverUrl(updatedBook.coverUrl) !== "";
+          const updatedDetailsAreUnchanged =
+            updatedBook.title === bookTitle && updatedBook.author === bookAuthor;
+
+          if (isSameBook && !updatedBookHasCover && updatedDetailsAreUnchanged) {
+            updatedBook.coverUrl = safeCoverUrl;
+            coversWereSaved = true;
+            break;
+          }
+        }
+      } catch (error) {
+        console.warn("Cover backfill failed for book ID " + bookId + ".", error.message);
+      }
+    }
+  } finally {
+    isBackfillingCovers = false;
+
+    if (coversWereSaved) {
+      renderBooks();
+    }
   }
 }
 
@@ -704,8 +867,10 @@ async function saveBook(event) {
     let shouldLookUpCover = true;
 
     if (existingBook) {
-      if (typeof existingBook.coverUrl === "string") {
-        bookData.coverUrl = existingBook.coverUrl;
+      const existingCoverUrl = getSafeCoverUrl(existingBook.coverUrl);
+
+      if (existingCoverUrl !== "") {
+        bookData.coverUrl = existingCoverUrl;
       }
 
       const existingTitle = typeof existingBook.title === "string" ? existingBook.title.trim() : "";
@@ -713,15 +878,21 @@ async function saveBook(event) {
       const titleIsUnchanged = bookData.title === existingTitle;
       const authorIsUnchanged = bookData.author === existingAuthor;
 
-      if (titleIsUnchanged && authorIsUnchanged) {
+      if (titleIsUnchanged && authorIsUnchanged && existingCoverUrl !== "") {
         shouldLookUpCover = false;
       }
     }
 
     if (shouldLookUpCover) {
-      const newCoverUrl = await findBookCover(bookData.title, bookData.author);
-      if (newCoverUrl !== null) {
-        bookData.coverUrl = newCoverUrl;
+      try {
+        const newCoverUrl = await findBookCover(bookData.title, bookData.author);
+        const safeCoverUrl = getSafeCoverUrl(newCoverUrl);
+
+        if (safeCoverUrl !== "") {
+          bookData.coverUrl = safeCoverUrl;
+        }
+      } catch (error) {
+        console.warn("Book saved without a new cover because lookup failed.", error.message);
       }
     }
 
