@@ -94,6 +94,24 @@ function getBookProgress(book) {
   return 0;
 }
 
+function getSafeCoverUrl(coverUrl) {
+  if (typeof coverUrl !== "string" || coverUrl.trim() === "") {
+    return "";
+  }
+
+  try {
+    const parsedUrl = new URL(coverUrl);
+
+    if (parsedUrl.protocol !== "https:" || parsedUrl.hostname !== "covers.openlibrary.org") {
+      return "";
+    }
+
+    return parsedUrl.href;
+  } catch (error) {
+    return "";
+  }
+}
+
 function updateProgressHelp() {
   if (bookStatusInput.value === "to-read") {
     progressInput.value = "0";
@@ -120,6 +138,21 @@ function createBookCard(book) {
   card.querySelector("[data-book-title]").textContent = bookTitle;
   card.querySelector("[data-book-author]").textContent = book.author || "Author not provided";
   card.querySelector("[data-book-status]").textContent = getStatusLabel(book.status);
+
+  const coverImage = card.querySelector("[data-book-cover-image]");
+  const coverPlaceholder = card.querySelector("[data-book-cover-placeholder]");
+  const safeCoverUrl = getSafeCoverUrl(book.coverUrl);
+
+  coverImage.addEventListener("error", function () {
+    coverImage.hidden = true;
+    coverPlaceholder.hidden = false;
+  });
+
+  if (safeCoverUrl !== "") {
+    coverImage.src = safeCoverUrl;
+    coverImage.hidden = false;
+    coverPlaceholder.hidden = true;
+  }
 
   const ratingOutput = card.querySelector("[data-book-rating]");
   if (Number.isInteger(book.rating) && book.rating >= 1 && book.rating <= 5) {
@@ -375,6 +408,76 @@ async function createBook(bookData) {
   }
 }
 
+async function findBookCover(title, author) {
+  let timeoutId = null;
+  const requestedTitle = title.trim().toLowerCase();
+  const requestedAuthor = author.trim().toLowerCase();
+
+  try {
+    const searchUrl = new URL("https://openlibrary.org/search.json");
+    searchUrl.searchParams.set("title", title);
+    searchUrl.searchParams.set("author", author);
+    searchUrl.searchParams.set("fields", "title,author_name,cover_i");
+    searchUrl.searchParams.set("limit", "10");
+
+    const requestController = new AbortController();
+    timeoutId = setTimeout(function () {
+      requestController.abort();
+    }, 5000);
+
+    const response = await fetch(searchUrl, {
+      signal: requestController.signal
+    });
+
+    if (!response.ok) {
+      return null;
+    }
+
+    const searchResults = await response.json();
+
+    if (!searchResults || !Array.isArray(searchResults.docs)) {
+      return null;
+    }
+
+    for (let index = 0; index < searchResults.docs.length; index += 1) {
+      const result = searchResults.docs[index];
+
+      if (!result || typeof result !== "object" || typeof result.title !== "string") {
+        continue;
+      }
+
+      const resultTitle = result.title.trim().toLowerCase();
+      let resultAuthorMatches = false;
+
+      if (Array.isArray(result.author_name)) {
+        for (let authorIndex = 0; authorIndex < result.author_name.length; authorIndex += 1) {
+          const resultAuthor = result.author_name[authorIndex];
+
+          if (typeof resultAuthor === "string" && resultAuthor.trim().toLowerCase() === requestedAuthor) {
+            resultAuthorMatches = true;
+            break;
+          }
+        }
+      }
+
+      const resultTitleMatches = resultTitle === requestedTitle;
+      const resultHasValidCoverId = Number.isInteger(result.cover_i) && result.cover_i > 0;
+
+      if (resultTitleMatches && resultAuthorMatches && resultHasValidCoverId) {
+        return `https://covers.openlibrary.org/b/id/${result.cover_i}-M.jpg?default=false`;
+      }
+    }
+
+    return null;
+  } catch (error) {
+    return null;
+  } finally {
+    if (timeoutId !== null) {
+      clearTimeout(timeoutId);
+    }
+  }
+}
+
 async function updateBook(bookId, bookData) {
   const response = await fetch(`${API_URL}/${encodeURIComponent(bookId)}`, {
     method: "PATCH",
@@ -467,6 +570,41 @@ async function saveBook(event) {
   const wasEditing = editingBookId !== null;
 
   try {
+    let existingBook = null;
+
+    if (wasEditing) {
+      for (let index = 0; index < bookList.length; index += 1) {
+        if (String(bookList[index].id) === String(editingBookId)) {
+          existingBook = bookList[index];
+          break;
+        }
+      }
+    }
+
+    let shouldLookUpCover = true;
+
+    if (existingBook) {
+      if (typeof existingBook.coverUrl === "string") {
+        bookData.coverUrl = existingBook.coverUrl;
+      }
+
+      const existingTitle = typeof existingBook.title === "string" ? existingBook.title.trim() : "";
+      const existingAuthor = typeof existingBook.author === "string" ? existingBook.author.trim() : "";
+      const titleIsUnchanged = bookData.title === existingTitle;
+      const authorIsUnchanged = bookData.author === existingAuthor;
+
+      if (titleIsUnchanged && authorIsUnchanged) {
+        shouldLookUpCover = false;
+      }
+    }
+
+    if (shouldLookUpCover) {
+      const newCoverUrl = await findBookCover(bookData.title, bookData.author);
+      if (newCoverUrl !== null) {
+        bookData.coverUrl = newCoverUrl;
+      }
+    }
+
     if (wasEditing) {
       await updateBook(editingBookId, bookData);
     } else {
