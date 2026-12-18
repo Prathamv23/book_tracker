@@ -10,7 +10,7 @@
     "test": "echo \"Error: no test specified\" && exit 1",
     "dev:css": "npx @tailwindcss/cli -i ./src/input.css -o ./assets/css/output.css --watch",
     "build:css": "npx @tailwindcss/cli -i ./src/input.css -o ./assets/css/output.css --minify",
-    "dev:api": "json-server db.json --port 3000"
+    "dev:api": "node scripts/generate-config.js && json-server db.json --port 3000"
   },
   "keywords": [],
   "author": "",
