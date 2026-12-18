@@ -64,7 +64,7 @@
         </dl>
       </section>
 
-      <section id="bookshelf-controls" class="grid grid-cols-1 gap-3 rounded-3xl border border-dusty-pink/70 bg-white/70 p-4 sm:grid-cols-2 sm:p-5 lg:grid-cols-5 dark:border-border dark:bg-charcoal" aria-label="Bookshelf controls">
+      <section id="bookshelf-controls" class="grid grid-cols-1 gap-3 rounded-3xl border border-dusty-pink/70 bg-white/70 p-4 sm:grid-cols-2 sm:p-5 lg:grid-cols-4 dark:border-border dark:bg-charcoal" aria-label="Bookshelf controls">
         <div class="flex min-w-0 flex-col gap-1.5">
           <label class="text-sm font-medium text-muted-purple dark:text-secondary-text" for="book-search">Search books by title or author</label>
           <input class="min-h-11 w-full rounded-xl border border-dusty-pink bg-white px-3 text-navy outline-none transition placeholder:text-muted-purple/70 focus:border-muted-purple focus:ring-2 focus:ring-lavender/60 dark:border-border dark:bg-midnight dark:text-primary-text dark:placeholder:text-secondary-text/70 dark:focus:border-accent-lavender dark:focus:ring-accent-lavender/30" id="book-search" name="search" type="search">
@@ -91,15 +91,6 @@
           </select>
         </div>
 
-        <div class="flex items-end" role="group" aria-label="Book display options">
-          <button class="min-h-11 flex-1 rounded-l-xl border border-lavender bg-lavender/50 px-3 text-sm font-medium text-navy transition hover:bg-lavender focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-muted-purple aria-pressed:bg-lavender aria-pressed:font-semibold dark:border-border dark:text-primary-text dark:hover:bg-secondary-surface dark:aria-pressed:border-accent-lavender dark:aria-pressed:bg-secondary-surface" type="button" data-view="grid" aria-pressed="true">
-            Grid view
-          </button>
-          <button class="min-h-11 flex-1 rounded-r-xl border border-l-0 border-lavender bg-white px-3 text-sm font-medium text-navy transition hover:bg-lavender/30 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-muted-purple aria-pressed:bg-lavender aria-pressed:font-semibold dark:border-border dark:bg-midnight dark:text-primary-text dark:hover:bg-secondary-surface dark:aria-pressed:border-accent-lavender dark:aria-pressed:bg-secondary-surface" type="button" data-view="list" aria-pressed="false">
-            List view
-          </button>
-        </div>
-
         <button id="clear-filters" class="min-h-11 self-end rounded-xl px-3 text-sm font-semibold text-muted-purple underline-offset-4 transition hover:bg-lavender/30 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-muted-purple dark:text-accent-lavender dark:hover:bg-secondary-surface dark:focus-visible:outline-accent-lavender" type="button" data-action="clear-filters">
           Clear search and filters
         </button>
@@ -119,12 +110,12 @@
           No books match your current search or filters. Use the Clear search and filters control above to reset them.
         </p>
 
-        <div id="bookshelf" class="group grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3 data-[layout=list]:flex data-[layout=list]:flex-col data-[layout=list]:gap-4" data-layout="grid" aria-label="Books" aria-live="polite" aria-busy="true"></div>
+        <div id="bookshelf" class="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3" aria-label="Books" aria-live="polite" aria-busy="true"></div>
 
         <!-- This inert template is a card design preview; JavaScript will replace these placeholders with API book data. -->
         <template id="book-card-template">
-          <article class="flex min-w-0 flex-col gap-4 rounded-3xl border border-dusty-pink/70 bg-white/80 p-4 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md sm:p-5 sm:group-data-[layout=list]:flex-row sm:group-data-[layout=list]:items-start dark:border-border dark:bg-charcoal dark:hover:border-accent-lavender/60">
-            <div class="relative mx-auto flex aspect-[2/3] w-32 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-gradient-to-br from-peach via-dusty-pink to-lavender text-center text-sm font-medium text-navy shadow-inner group-data-[layout=list]:mx-0 group-data-[layout=list]:w-20 sm:group-data-[layout=list]:w-24 dark:bg-secondary-surface dark:bg-none dark:text-accent-lavender" data-book-cover>
+          <article class="flex min-w-0 flex-col gap-4 rounded-3xl border border-dusty-pink/70 bg-white/80 p-4 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md sm:p-5 dark:border-border dark:bg-charcoal dark:hover:border-accent-lavender/60">
+            <div class="relative mx-auto flex aspect-[2/3] w-32 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-gradient-to-br from-peach via-dusty-pink to-lavender text-center text-sm font-medium text-navy shadow-inner dark:bg-secondary-surface dark:bg-none dark:text-accent-lavender" data-book-cover>
               <img class="h-full w-full object-cover" alt="" loading="lazy" data-book-cover-image hidden>
               <span class="flex h-full w-full flex-col items-center justify-center p-3" role="img" aria-label="Book cover unavailable" data-book-cover-placeholder>
                 <span class="mb-3 h-1 w-10 rounded-full bg-white/80" aria-hidden="true"></span>
@@ -162,7 +153,7 @@
 
             </div>
 
-            <div class="mt-auto flex flex-wrap gap-2 border-t border-dusty-pink/60 pt-3 sm:group-data-[layout=list]:mt-0 sm:group-data-[layout=list]:flex-col sm:group-data-[layout=list]:border-l sm:group-data-[layout=list]:border-t-0 sm:group-data-[layout=list]:pl-4 sm:group-data-[layout=list]:pt-0 dark:border-border">
+            <div class="mt-auto flex flex-wrap gap-2 border-t border-dusty-pink/60 pt-3 dark:border-border">
               <button class="rounded-full border border-lavender px-4 py-2 text-sm font-medium text-navy transition hover:bg-lavender/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-muted-purple dark:border-accent-lavender/60 dark:text-primary-text dark:hover:bg-accent-lavender/10 dark:focus-visible:outline-accent-lavender" type="button" data-action="edit-book" aria-label="Edit book">Edit</button>
               <button class="rounded-full border border-dusty-pink px-4 py-2 text-sm font-medium text-navy transition hover:bg-dusty-pink/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-muted-purple dark:border-accent-rose/60 dark:text-primary-text dark:hover:bg-accent-rose/10 dark:focus-visible:outline-accent-rose" type="button" data-action="delete-book" aria-label="Delete book">Delete</button>
             </div>
